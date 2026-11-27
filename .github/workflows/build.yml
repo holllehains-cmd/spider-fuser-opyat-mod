@@ -17,8 +17,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Get Android build-tools
+        run: |
+          ANDROID_SDK=/usr/local/lib/android/sdk
+          echo "y" | $ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-34" \
+            "build-tools;34.0.0" 2>/dev/null || true
+          echo "ANDROID_HOME=$ANDROID_SDK" >> $GITHUB_ENV
+          echo "BUILD_TOOLS=$ANDROID_SDK/build-tools/34.0.0" >> $GITHUB_ENV
 
       - name: Compile
         run: |
@@ -32,7 +38,7 @@ jobs:
 
       - name: DEX
         run: |
-          $ANDROID_HOME/build-tools/34.0.0/d8 \
+          $BUILD_TOOLS/d8 \
             --release --min-api 21 \
             --output build/ \
             $(find build/classes -name "*.class")
@@ -43,3 +49,4 @@ jobs:
         with:
           name: extmod-dex
           path: build/extmod_classes.dex
+          
