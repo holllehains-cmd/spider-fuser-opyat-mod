@@ -23,7 +23,6 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -115,7 +114,7 @@ public class ExtMenu {
     // ── Build overlay UI ─────────────────────────────────────────────
     void buildOverlay(Activity a) {
         DisplayMetrics dm = new DisplayMetrics();
-        a.getWindowManager().getDefaultDisplay().getMetrics(dm);
+        dm = a.getResources().getDisplayMetrics();
         float dp = dm.density;
 
         // Color correction overlay view (draws on top of everything, transparent by default)
@@ -166,14 +165,19 @@ public class ExtMenu {
         // ── SECTION 1: Цветокоррекция ──────────────────────────────
         mPanel.addView(sectionTitle(a, "🎨 Цветокоррекция", dp));
 
-        // Checkbox toggle
-        CheckBox cbColor = new CheckBox(a);
-        cbColor.setText("Включить");
-        cbColor.setTextColor(0xFFCCCCCC);
-        cbColor.setTextSize(12);
-        cbColor.setChecked(mColorOn);
+        // Toggle button for color correction
+        final Button[] cbColorRef = new Button[1];
+        Button cbColor = new Button(a);
+        cbColorRef[0] = cbColor;
+        cbColor.setText(mColorOn ? "✓ Вкл" : "○ Выкл");
+        cbColor.setTextSize(11);
+        cbColor.setAllCaps(false);
+        cbColor.setTextColor(Color.WHITE);
+        bgButton(cbColor, mColorOn ? 0xFF0F3460 : 0xFF16213E, mColorOn ? 0xFF00B4D8 : 0xFF334455);
+        LinearLayout.LayoutParams cbLP = new LinearLayout.LayoutParams(-2, (int)(30*dp));
+        cbColor.setLayoutParams(cbLP);
 
-        // Color sliders container (hidden until checkbox on)
+        // Color sliders container (hidden until toggle on)
         LinearLayout colorSliders = new LinearLayout(a);
         colorSliders.setOrientation(LinearLayout.VERTICAL);
         colorSliders.setVisibility(mColorOn ? View.VISIBLE : View.GONE);
@@ -194,9 +198,11 @@ public class ExtMenu {
             applyColorMatrix(a);
         }));
 
-        cbColor.setOnCheckedChangeListener((cb, checked) -> {
-            mColorOn = checked;
-            colorSliders.setVisibility(checked ? View.VISIBLE : View.GONE);
+        cbColor.setOnClickListener(v -> {
+            mColorOn = !mColorOn;
+            colorSliders.setVisibility(mColorOn ? View.VISIBLE : View.GONE);
+            cbColor.setText(mColorOn ? "✓ Вкл" : "○ Выкл");
+            bgButton(cbColor, mColorOn ? 0xFF0F3460 : 0xFF16213E, mColorOn ? 0xFF00B4D8 : 0xFF334455);
             savePrefs(a);
             applyColorMatrix(a);
         });
@@ -359,7 +365,7 @@ public class ExtMenu {
         float scale = mQuality == 0 ? 0.5f : mQuality == 1 ? 0.75f : 1.0f;
 
         DisplayMetrics dm = new DisplayMetrics();
-        a.getWindowManager().getDefaultDisplay().getMetrics(dm);
+        dm = a.getResources().getDisplayMetrics();
         int screenW = dm.widthPixels;
         int screenH = dm.heightPixels;
 
@@ -407,8 +413,7 @@ public class ExtMenu {
         if (mUnityView != null) {
             mUnityView.setScaleX(1f);
             mUnityView.setScaleY(1f);
-            DisplayMetrics dm = new DisplayMetrics();
-            a.getWindowManager().getDefaultDisplay().getMetrics(dm);
+            DisplayMetrics dm = a.getResources().getDisplayMetrics();
             ViewGroup.LayoutParams lp = mUnityView.getLayoutParams();
             if (lp != null) {
                 lp.width  = dm.widthPixels;
